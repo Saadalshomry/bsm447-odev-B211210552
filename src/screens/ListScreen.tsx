@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -23,6 +24,7 @@ function getMedalBadge(position: string) {
 export default function ListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [standings, setStandings] = useState<ConstructorStanding[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +41,7 @@ export default function ListScreen() {
         const list: ConstructorStanding[] =
           json?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
         setStandings(list);
-      } catch (err) {
+      } catch {
         setError('Veriler yüklenemedi. İnternet bağlantınızı kontrol edin.');
       } finally {
         setLoading(false);
@@ -50,6 +52,17 @@ export default function ListScreen() {
   }, []);
 
   const leaderPoints = standings.length > 0 ? Number(standings[0].points) : 0;
+
+  const filteredStandings = useMemo(() => {
+    const normalized = searchQuery.trim().toLowerCase();
+    if (!normalized) return standings;
+
+    return standings.filter((item) => {
+      const teamName = item.Constructor.name.toLowerCase();
+      const nationality = item.Constructor.nationality.toLowerCase();
+      return teamName.includes(normalized) || nationality.includes(normalized);
+    });
+  }, [standings, searchQuery]);
 
   if (loading) {
     return (
@@ -70,10 +83,29 @@ export default function ListScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Takım veya uyruk ara (ör. Ferrari, British)..."
+          placeholderTextColor="#888"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+      </View>
+
       <FlatList
-        data={standings}
+        data={filteredStandings}
         keyExtractor={(item) => item.Constructor.constructorId}
         contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText}>Aramanızla eşleşen takım bulunamadı.</Text>
+          </View>
+        }
         renderItem={({ item }) => {
           const teamPoints = Number(item.points);
           const diff = teamPoints - leaderPoints;
@@ -117,10 +149,28 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F7' },
+  searchContainer: {
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 6,
+    backgroundColor: '#F5F5F7',
+  },
+  searchInput: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: '#15151E',
+    borderWidth: 1,
+    borderColor: '#E0E0E5',
+  },
   listContent: { padding: 12, gap: 10 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
   infoText: { marginTop: 10, color: '#555', fontSize: 15 },
   errorText: { color: '#C62828', fontSize: 15, textAlign: 'center' },
+  emptyBox: { paddingVertical: 40, alignItems: 'center' },
+  emptyText: { fontSize: 15, color: '#666' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
