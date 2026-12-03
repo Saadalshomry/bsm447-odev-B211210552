@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -25,6 +27,7 @@ export default function ListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [standings, setStandings] = useState<ConstructorStanding[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +53,29 @@ export default function ListScreen() {
 
     fetchStandings();
   }, []);
+
+  const addRecentSearch = (term: string) => {
+    const cleaned = term.trim();
+    if (!cleaned) return;
+
+    setRecentSearches((prev) => {
+      const withoutDuplicate = prev.filter(
+        (item) => item.toLowerCase() !== cleaned.toLowerCase()
+      );
+      return [cleaned, ...withoutDuplicate].slice(0, 5);
+    });
+  };
+
+  const handleSearchSubmit = () => {
+    addRecentSearch(searchQuery);
+    Keyboard.dismiss();
+  };
+
+  const handleChipPress = (term: string) => {
+    setSearchQuery(term);
+    addRecentSearch(term);
+    Keyboard.dismiss();
+  };
 
   const leaderPoints = standings.length > 0 ? Number(standings[0].points) : 0;
 
@@ -83,17 +109,45 @@ export default function ListScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Takım veya uyruk ara (ör. Ferrari, British)..."
-          placeholderTextColor="#888"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-        />
+      <View style={styles.searchSection}>
+        <View style={styles.searchRow}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Takım veya uyruk ara (ör. Ferrari, British)..."
+            placeholderTextColor="#888"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onSubmitEditing={handleSearchSubmit}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          <TouchableOpacity style={styles.searchButton} onPress={handleSearchSubmit}>
+            <Text style={styles.searchButtonText}>Ara</Text>
+          </TouchableOpacity>
+        </View>
+
+        {recentSearches.length > 0 && (
+          <View style={styles.chipsWrapper}>
+            <Text style={styles.chipsLabel}>Son Aramalar:</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.chipsContainer}
+            >
+              {recentSearches.map((term) => (
+                <TouchableOpacity
+                  key={term}
+                  style={styles.chip}
+                  onPress={() => handleChipPress(term)}
+                >
+                  <Text style={styles.chipText}>{term}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
       </View>
 
       <FlatList
@@ -115,7 +169,12 @@ export default function ListScreen() {
           return (
             <TouchableOpacity
               style={styles.card}
-              onPress={() => navigation.navigate('Detail', { item, leaderPoints })}
+              onPress={() => {
+                if (searchQuery.trim()) {
+                  addRecentSearch(searchQuery);
+                }
+                navigation.navigate('Detail', { item, leaderPoints });
+              }}
             >
               <View style={styles.rankBox}>
                 <Text style={styles.rankText}>{item.position}</Text>
@@ -149,13 +208,19 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F7' },
-  searchContainer: {
+  searchSection: {
     paddingHorizontal: 12,
     paddingTop: 12,
     paddingBottom: 6,
     backgroundColor: '#F5F5F7',
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   searchInput: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 14,
@@ -164,6 +229,42 @@ const styles = StyleSheet.create({
     color: '#15151E',
     borderWidth: 1,
     borderColor: '#E0E0E5',
+  },
+  searchButton: {
+    backgroundColor: '#E10600',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  searchButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  chipsWrapper: {
+    marginTop: 10,
+  },
+  chipsLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#666',
+    marginBottom: 6,
+  },
+  chipsContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingBottom: 2,
+  },
+  chip: {
+    backgroundColor: '#15151E',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  chipText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   listContent: { padding: 12, gap: 10 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
