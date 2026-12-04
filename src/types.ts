@@ -25,3 +25,8 @@ export type RootStackParamList = {
     leaderPoints: number;
   };
 };
+
+export interface SavedTeam {
+  item: ConstructorStanding;
+  leaderPoints: number;
+}
