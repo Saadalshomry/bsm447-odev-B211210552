@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,6 +13,11 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ConstructorStanding, RootStackParamList } from '../types';
+import {
+  clearRecentSearches,
+  getRecentSearches,
+  saveRecentSearch,
+} from '../storage/recentSearchesStorage';
 
 const API_URL = 'https://api.jolpi.ca/ergast/f1/2025/constructorstandings/';
 
@@ -31,50 +36,58 @@ export default function ListScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchStandings = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await fetch(API_URL);
-        if (!response.ok) {
-          throw new Error(`API hatası: ${response.status}`);
-        }
-        const json = await response.json();
-        const list: ConstructorStanding[] =
-          json?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
-        setStandings(list);
-      } catch {
-        setError('Veriler yüklenemedi. İnternet bağlantınızı kontrol edin.');
-      } finally {
-        setLoading(false);
+  const fetchStandings = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(API_URL);
+      if (!response.ok) {
+        throw new Error(`API hatası: ${response.status}`);
       }
-    };
-
-    fetchStandings();
+      const json = await response.json();
+      const list: ConstructorStanding[] =
+        json?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
+      setStandings(list);
+    } catch {
+      setError('Veriler yüklenemedi. İnternet bağlantınızı kontrol edin.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const addRecentSearch = (term: string) => {
+  useEffect(() => {
+    fetchStandings();
+  }, [fetchStandings]);
+
+  useEffect(() => {
+    const loadRecentSearches = async () => {
+      const stored = await getRecentSearches();
+      setRecentSearches(stored);
+    };
+    loadRecentSearches();
+  }, []);
+
+  const addRecentSearch = async (term: string) => {
     const cleaned = term.trim();
     if (!cleaned) return;
-
-    setRecentSearches((prev) => {
-      const withoutDuplicate = prev.filter(
-        (item) => item.toLowerCase() !== cleaned.toLowerCase()
-      );
-      return [cleaned, ...withoutDuplicate].slice(0, 5);
-    });
+    const updated = await saveRecentSearch(cleaned);
+    setRecentSearches(updated);
   };
 
-  const handleSearchSubmit = () => {
-    addRecentSearch(searchQuery);
+  const handleSearchSubmit = async () => {
+    await addRecentSearch(searchQuery);
     Keyboard.dismiss();
   };
 
-  const handleChipPress = (term: string) => {
+  const handleChipPress = async (term: string) => {
     setSearchQuery(term);
-    addRecentSearch(term);
+    await addRecentSearch(term);
     Keyboard.dismiss();
+  };
+
+  const handleClearRecentSearches = async () => {
+    await clearRecentSearches();
+    setRecentSearches([]);
   };
 
   const leaderPoints = standings.length > 0 ? Number(standings[0].points) : 0;
@@ -103,6 +116,9 @@ export default function ListScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={fetchStandings}>
+          <Text style={styles.retryButtonText}>Tekrar Dene</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -129,7 +145,12 @@ export default function ListScreen() {
 
         {recentSearches.length > 0 && (
           <View style={styles.chipsWrapper}>
-            <Text style={styles.chipsLabel}>Son Aramalar:</Text>
+            <View style={styles.chipsHeader}>
+              <Text style={styles.chipsLabel}>Son Aramalar:</Text>
+              <TouchableOpacity onPress={handleClearRecentSearches}>
+                <Text style={styles.clearText}>Temizle</Text>
+              </TouchableOpacity>
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -244,11 +265,21 @@ const styles = StyleSheet.create({
   chipsWrapper: {
     marginTop: 10,
   },
+  chipsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
   chipsLabel: {
     fontSize: 12,
     fontWeight: '600',
     color: '#666',
-    marginBottom: 6,
+  },
+  clearText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#E10600',
   },
   chipsContainer: {
     flexDirection: 'row',
@@ -269,7 +300,18 @@ const styles = StyleSheet.create({
   listContent: { padding: 12, gap: 10 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
   infoText: { marginTop: 10, color: '#555', fontSize: 15 },
-  errorText: { color: '#C62828', fontSize: 15, textAlign: 'center' },
+  errorText: { color: '#C62828', fontSize: 15, textAlign: 'center', marginBottom: 14 },
+  retryButton: {
+    backgroundColor: '#E10600',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+  },
   emptyBox: { paddingVertical: 40, alignItems: 'center' },
   emptyText: { fontSize: 15, color: '#666' },
   card: {
