@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +14,13 @@ import { isTeamSaved, toggleSavedTeam } from '../storage/savedTeamsStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
 
+function getMedalBadge(position: string) {
+  if (position === '1') return { label: '1. Sıra · Altın', bg: '#D4AF37', text: '#1A1A1A' };
+  if (position === '2') return { label: '2. Sıra · Gümüş', bg: '#C0C0C0', text: '#1A1A1A' };
+  if (position === '3') return { label: '3. Sıra · Bronz', bg: '#CD7F32', text: '#FFFFFF' };
+  return null;
+}
+
 export default function DetailScreen({ route }: Props) {
   const { item, leaderPoints } = route.params;
   const [saved, setSaved] = useState(false);
@@ -21,6 +29,7 @@ export default function DetailScreen({ route }: Props) {
   const constructorId = item.Constructor.constructorId;
   const diff = Number(item.points) - leaderPoints;
   const diffText = diff === 0 ? 'Lider (0)' : `${diff}`;
+  const badge = getMedalBadge(item.position);
 
   useEffect(() => {
     const checkStatus = async () => {
@@ -41,9 +50,21 @@ export default function DetailScreen({ route }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.card}>
-        <Text style={styles.title}>{item.Constructor.name}</Text>
+        <View style={styles.accentBar} />
+
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>{item.Constructor.name}</Text>
+          {badge && (
+            <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+              <Text style={[styles.badgeText, { color: badge.text }]}>
+                {badge.label}
+              </Text>
+            </View>
+          )}
+        </View>
+
         <Text style={styles.subtitle}>2025 Takımlar Sıralaması: #{item.position}</Text>
 
         <View style={styles.row}>
@@ -84,28 +105,46 @@ export default function DetailScreen({ route }: Props) {
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F7', padding: 16 },
+  container: { flex: 1, backgroundColor: '#F5F5F7' },
+  content: { padding: 16 },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 18,
+    overflow: 'hidden',
     elevation: 2,
     shadowColor: '#000',
     shadowOpacity: 0.08,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
   },
+  accentBar: {
+    height: 4,
+    backgroundColor: '#E10600',
+    marginHorizontal: -18,
+    marginTop: -18,
+    marginBottom: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   title: { fontSize: 24, fontWeight: '800', color: '#15151E' },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  badgeText: { fontSize: 12, fontWeight: '700' },
   subtitle: {
     fontSize: 14,
     color: '#E10600',
     fontWeight: '600',
-    marginTop: 4,
+    marginTop: 6,
     marginBottom: 16,
   },
   row: {

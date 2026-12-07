@@ -1,22 +1,26 @@
 {
   "expo": {
-    "name": "bsm447-odev-B211210552",
-    "slug": "bsm447-odev-B211210552",
+    "name": "F1 2025 Takımlar",
+    "slug": "bsm447-odev-b211210552",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#15151E"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.b211210552.f1takimlar"
     },
     "android": {
+      "package": "com.b211210552.f1takimlar",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#15151E"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
