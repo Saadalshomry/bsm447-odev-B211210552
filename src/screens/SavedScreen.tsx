@@ -12,13 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList, SavedTeam } from '../types';
 import { getSavedTeams, removeTeam } from '../storage/savedTeamsStorage';
-
-function getMedalBadge(position: string) {
-  if (position === '1') return { label: 'Altın', bg: '#D4AF37', text: '#1A1A1A' };
-  if (position === '2') return { label: 'Gümüş', bg: '#C0C0C0', text: '#1A1A1A' };
-  if (position === '3') return { label: 'Bronz', bg: '#CD7F32', text: '#FFFFFF' };
-  return null;
-}
+import { formatPointsDiff, getMedalBadge } from '../utils/standingsUtils';
 
 export default function SavedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -73,8 +67,7 @@ export default function SavedScreen() {
         }
         renderItem={({ item: entry }) => {
           const { item, leaderPoints } = entry;
-          const diff = Number(item.points) - leaderPoints;
-          const diffText = diff === 0 ? 'Lider' : `${diff} puan`;
+          const diffText = formatPointsDiff(item.points, leaderPoints, 'list');
           const badge = getMedalBadge(item.position);
 
           return (

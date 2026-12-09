@@ -11,15 +11,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../types';
 import { isTeamSaved, toggleSavedTeam } from '../storage/savedTeamsStorage';
+import { formatPointsDiff, getMedalBadge } from '../utils/standingsUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
-
-function getMedalBadge(position: string) {
-  if (position === '1') return { label: '1. Sıra · Altın', bg: '#D4AF37', text: '#1A1A1A' };
-  if (position === '2') return { label: '2. Sıra · Gümüş', bg: '#C0C0C0', text: '#1A1A1A' };
-  if (position === '3') return { label: '3. Sıra · Bronz', bg: '#CD7F32', text: '#FFFFFF' };
-  return null;
-}
 
 export default function DetailScreen({ route }: Props) {
   const { item, leaderPoints } = route.params;
@@ -27,9 +21,8 @@ export default function DetailScreen({ route }: Props) {
   const [checking, setChecking] = useState(true);
 
   const constructorId = item.Constructor.constructorId;
-  const diff = Number(item.points) - leaderPoints;
-  const diffText = diff === 0 ? 'Lider (0)' : `${diff}`;
-  const badge = getMedalBadge(item.position);
+  const diffText = formatPointsDiff(item.points, leaderPoints, 'detail');
+  const badge = getMedalBadge(item.position, true);
 
   useEffect(() => {
     const checkStatus = async () => {

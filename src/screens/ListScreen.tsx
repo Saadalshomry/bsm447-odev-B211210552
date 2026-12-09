@@ -18,15 +18,9 @@ import {
   getRecentSearches,
   saveRecentSearch,
 } from '../storage/recentSearchesStorage';
+import { formatPointsDiff, getMedalBadge } from '../utils/standingsUtils';
 
 const API_URL = 'https://api.jolpi.ca/ergast/f1/2025/constructorstandings/';
-
-function getMedalBadge(position: string) {
-  if (position === '1') return { label: 'Altın', bg: '#D4AF37', text: '#1A1A1A' };
-  if (position === '2') return { label: 'Gümüş', bg: '#C0C0C0', text: '#1A1A1A' };
-  if (position === '3') return { label: 'Bronz', bg: '#CD7F32', text: '#FFFFFF' };
-  return null;
-}
 
 export default function ListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -182,9 +176,7 @@ export default function ListScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const teamPoints = Number(item.points);
-          const diff = teamPoints - leaderPoints;
-          const diffText = diff === 0 ? 'Lider' : `${diff} puan`;
+          const diffText = formatPointsDiff(item.points, leaderPoints, 'list');
           const badge = getMedalBadge(item.position);
 
           return (

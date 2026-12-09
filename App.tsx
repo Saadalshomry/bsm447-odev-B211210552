@@ -68,7 +68,7 @@ export default function App() {
           <Stack.Screen
             name="Detail"
             component={DetailScreen}
-            options={{ title: 'Takım Detayı' }}
+            options={{ title: 'Takım Detayı', headerBackTitle: 'Geri' }}
           />
         </Stack.Navigator>
       </NavigationContainer>
