@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#15151E"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.b211210552.f1takimlar"
@@ -18,7 +13,7 @@
     "android": {
       "package": "com.b211210552.f1takimlar",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#15151E"
       }
     },
@@ -29,6 +24,10 @@
       "eas": {
         "projectId": "97b59fdc-75da-4440-b7f1-bc552ea90a19"
       }
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar"
+    ]
   }
 }
